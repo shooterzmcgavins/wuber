@@ -164,3 +164,156 @@ if T.HAVE_UI then
 		end
 	end)
 end
+
+local BAHIA, TRINQUETE = "Bahía del Botín", "Trinquete"
+
+-- a line names the place in Spanish, and nowhere in English
+local function spanish(text, name, english, note)
+	text = tostring(text)
+	ok(text:find(name, 1, true), note .. ": " .. name .. " in: " .. text)
+	ok(not text:find(english, 1, true), note .. ": not " .. english .. " in: " .. text)
+end
+
+-- a Spanish Warlock who drives at Booty Bay
+local function atBootyBay()
+	local w = T.newWorld()
+	w:setLocale("esES")
+	local c = w:addClient("Ana Smith", { spot = "Booty Bay", class = "WARLOCK", shards = 10, locale = "esES" })
+	w:addBot("Dan Miller", { spot = "Orgrimmar" })
+	w:advance(15)
+	local DR = c.W.Drive
+	DR.opts().autoInvite = false
+	ok(DR.SetOpen(true), "open")
+	DR.SetDest("Booty Bay")
+	w:advance(3)
+	return w, c, DR
+end
+
+local function alerts(c)
+	local out = {}
+	for _, f in ipairs(c.fired) do
+		if f.name == "DRIVE_ALERT" then out[#out + 1] = tostring(f.args[1]) end
+	end
+	return table.concat(out, " | ")
+end
+
+test("spanish places: the waiting driver's button names the place in Spanish", function()
+	local w, _, DR = atBootyBay()
+	spanish(DR.Plan().sub, BAHIA, "Booty Bay", "the button")
+	T.clean(w)
+end)
+
+test("spanish places: a driver who adds a rider for another place reads both places in Spanish", function()
+	local w, c, DR = atBootyBay()
+	DR.Request("Dan Miller", "manual", "summon Ratchet")
+	w:advance(1)
+	spanish(alerts(c), TRINQUETE, "Ratchet", "asked for")
+	spanish(alerts(c), BAHIA, "Booty Bay", "not for")
+	T.clean(w)
+end)
+
+test("spanish places: a rider who asked for another place and joins by hand is named with it in Spanish", function()
+	local w, c = atBootyBay()
+	w:botWhisper("Dan Miller", c, "summon Ratchet")
+	w:advance(5)
+	w:join(c.player, w:player("Dan Miller"))
+	w:advance(2)
+	spanish(alerts(c), TRINQUETE, "Ratchet", "joined")
+	T.clean(w)
+end)
+
+test("spanish places: a driver who leaves the typed place reads it in Spanish", function()
+	local w, c = atBootyBay()
+	w:move("Ana Smith", "Ratchet")
+	w:advance(6)
+	spanish(alerts(c), BAHIA, "Booty Bay", "left")
+	spanish(alerts(c), TRINQUETE, "Ratchet", "now")
+	T.clean(w)
+end)
+
+if T.HAVE_UI then
+	test("spanish places: the raider who is not here is listed at a Spanish place", function()
+		local w, c = atBootyBay()
+		-- stub: the real one reads the raid roster; only the row made from it matters here
+		c.W.Drive.NotHere = function() return { { name = "Dan Miller", class = "MAGE", zone = "Ratchet" } } end
+		local row = c.W.Mod("UI.Driver.Raid").Data({ view = "raid" }).away[1]
+		eq(row and row.where, TRINQUETE, "the row")
+		spanish(row.tip, TRINQUETE, "Ratchet", "its tooltip")
+		T.clean(w)
+	end)
+
+	test("spanish places: a Spanish rider reads the place over a driver's head and on the raid's buttons", function()
+		local w = T.newWorld()
+		local d = T.driver(w, nil, { spot = "Booty Bay" })
+		w:setLocale("esES")
+		local r = w:addClient("Lockale", { spot = "Orgrimmar", class = "MAGE", money = 100000, locale = "esES" })
+		T.settle(w)
+		T.goOnline(d, { price = 5000 })
+		w:advance(5)
+		local key = next(r.W.drivers)
+		spanish(r.W.Plates.TooltipLine(key), BAHIA, "Booty Bay", "over the head")
+		spanish(r.W.Mod("UI.Rider.Confirm").RaidLabel({ place = "Booty Bay" }), BAHIA, "Booty Bay", "the raid's button")
+		-- stub: the real one reads the raid this player is in
+		r.W.UI.RaidHere = function() return { place = "Booty Bay" } end
+		r.W.UI.Toggle(true)
+		w:advance(2)
+		spanish(r.W.Mod("UI.Rider.Home").Data({}, {}).raid.title, BAHIA, "Booty Bay", "the raid's row")
+		r.W.Mod("UI.Rider.Confirm").Acts.town("Booty Bay")
+		w:advance(1)
+		eq(r.W.Mod("UI.Kit").ui.screens.home.search.edit:GetText(), BAHIA, "a bounty's town in the search box")
+		T.clean(w)
+	end)
+
+	test("spanish places: a rider who is already there is told so in Spanish", function()
+		local w = T.newWorld()
+		local d = T.driver(w, nil, { spot = "Booty Bay" })
+		w:setLocale("esES")
+		local r = w:addClient("Lockale", { spot = "Booty Bay", class = "MAGE", money = 100000, locale = "esES" })
+		T.settle(w)
+		T.goOnline(d, { price = 5000 })
+		w:advance(5)
+		local Confirm = r.W.Mod("UI.Rider.Confirm")
+		-- every text a page says, one line
+		local function words(t, out)
+			for _, v in pairs(t) do
+				if type(v) == "string" then out[#out + 1] = v elseif type(v) == "table" then words(v, out) end
+			end
+			return table.concat(out, " | ")
+		end
+		for what, arg in pairs({ ["the place's page"] = { view = "place", place = "Booty Bay" }, ["the driver's page"] = { view = "driver", key = next(r.W.drivers) } }) do
+			local page = Confirm.Data(arg, {})
+			eq(page.why, "here", what)
+			ok(words({ page.stop, page.ask }, {}):find(BAHIA, 1, true), what .. ": " .. words({ page.stop, page.ask }, {}))
+		end
+		T.clean(w)
+	end)
+
+	test("spanish places: the flight map names the nearest flight path's town in Spanish", function()
+		local W, w = client("esES")
+		-- stub: the real one reads the flight paths this character has
+		W.Explore.Floor = function() return 7, "Booty Bay" end
+		-- stub: a continent with one flight path this character has not got
+		W.FlightKnown.Gaps = function() return { total = 2, known = 1, perContinent = { [1] = { checked = true, known = 1, total = 2, missing = { (next(W.FLY.TaxiData().nodes)) } } } } end
+		local data, tips = W.Mod("UI.Rider.FlightMap").Data(), {}
+		for _, list in ipairs({ data.open, data.none, data.names }) do
+			for _, it in ipairs(list) do tips[#tips + 1] = it.tip end
+		end
+		spanish(tips[1], BAHIA, "Booty Bay", "a spot's tooltip")
+		T.clean(w)
+	end)
+
+	test("spanish places: the warning about a summoner in the wrong place names both places in Spanish", function()
+		local S = dofile(T.dir .. "/v3_slots_riding/setup.lua")(T)
+		local w, c = S.scene("portal", { locale = "esES" })
+		-- stub: the real one reads where the summoner stands
+		c.W.SummonerMapOK = function() return false, "Booty Bay" end
+		c.W.ride.dest = "Ratchet"
+		c.W.Fire("RIDE")
+		w:advance(1)
+		local note = c.W.Mod("UI.Rider.Ride").Data({}, {}).note
+		local said = tostring(note and note.head) .. " / " .. tostring(note and note.body)
+		spanish(said, BAHIA, "Booty Bay", "where the summoner is")
+		spanish(said, TRINQUETE, "Ratchet", "where the ride goes")
+		T.clean(w)
+	end)
+end
