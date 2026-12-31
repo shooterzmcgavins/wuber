@@ -1433,7 +1433,7 @@ local function rideLine(ride)
 	local parts = { rideDay(ride.at) }
 	if ride.dest ~= "" then
 		local place = W.ExactPlace and W.ExactPlace(ride.dest)
-		parts[#parts + 1] = place and place.short or W.Clean(W.PlaceLabel(ride.dest), 14)
+		parts[#parts + 1] = place and place.short or W.Clean(W.PlaceLabel(ride.dest), place and 120 or 14)
 	end
 	local paid = money(ride.paid)
 	if (ride.tip or 0) > 0 then paid = paid .. " " .. W.Lf("(%s Tip)", money(ride.tip)) end

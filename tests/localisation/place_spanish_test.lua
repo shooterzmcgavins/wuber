@@ -64,6 +64,16 @@ test("spanish places: a game that does not answer leaves the English name", func
 	T.clean(w)
 end)
 
+test("spanish places: a place with several insides keeps its own name in a game that names only the one you are in", function()
+	local W, w = client("esES", nil, { prepare = function(env)
+		-- stub: a game that answers "here" to every instance number, asked from inside one wing of Blackrock Mountain (409)
+		env.GetRealZoneText = function() return "Núcleo de Magma" end
+		env.GetInstanceInfo = function() return "Núcleo de Magma", "raid", 1, "", 40, 0, false, 409 end
+	end })
+	eq(W.PlaceLabel("Blackrock Mountain"), "Montaña Roca Negra", "the mountain, not the wing")
+	T.clean(w)
+end)
+
 test("spanish places: every name is found with all, some or none of its accents and capitals", function()
 	for _, loc in ipairs({ "esES", "esMX" }) do
 		local W, w = client(loc)
@@ -219,6 +229,100 @@ test("spanish places: a rider who asked for another place and joins by hand is n
 	w:join(c.player, w:player("Dan Miller"))
 	w:advance(2)
 	spanish(alerts(c), TRINQUETE, "Ratchet", "joined")
+	T.clean(w)
+end)
+
+-- "Shadowfang Keep" is longer in Spanish than the three lines about a past rider cut a place at (24, 20 and 14 letters)
+local CASTILLO = "Castillo de Colmillo Oscuro"
+
+-- a Spanish driver whose log holds one ride with Dan Miller
+local function rodeWith(dest)
+	local w, c, DR = atBootyBay()
+	local l = DR.Log()
+	l.rides[#l.rides + 1] = table.concat({ c.env.time() - 90000, 5000, "Dan Miller", dest, "t", 5000 }, ",")
+	DR.BookTick()
+	w:advance(3)
+	return w, c, DR
+end
+
+test("spanish places: the facts and the list row of a past rider show a long place whole", function()
+	local w, c = rodeWith("Shadowfang Keep")
+	local Mod = c.W.Mod("UI.Driver.Customers")
+	spanish(Mod.factsText("Dan Miller"), CASTILLO, "Shadowfang", "the facts")
+	local rows = Mod.Data({ view = "customers" }).rows
+	spanish(rows[1] and rows[1].sub, CASTILLO, "Shadowfang", "the row")
+	T.clean(w)
+end)
+
+test("spanish places: the recent rides of a queued rider name a long place whole", function()
+	local w, c, DR = rodeWith("Shadowfang Keep")
+	c:chatEvent("CHAT_MSG_WHISPER", "summon", "Dan Miller")
+	w:advance(1)
+	local D, env = c.W.Driver, c.env
+	local parent = env.CreateFrame("Frame", nil, env.UIParent)
+	parent:SetSize(400, 200)
+	parent:SetPoint("CENTER")
+	parent:Show()
+	local row = D.Row(parent, 340)
+	row:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+	row:Show()
+	D.PaintRow(row, DR.customers["dan miller"], env.time())
+	row.again:GetScript("OnEnter")(row.again)
+	local lines = {}
+	for i = 1, 4 do
+		local fs = env["GameTooltipTextLeft" .. i]
+		lines[#lines + 1] = fs and fs:IsShown() and fs:GetText() or nil
+	end
+	spanish(table.concat(lines, "|"), CASTILLO, "Shadowfang", "the tooltip")
+	T.clean(w)
+end)
+
+test("spanish places: typed text that is no place is still held short in the facts of a past rider", function()
+	local w, c = rodeWith("behind the old mill by the river")
+	local facts = c.W.Mod("UI.Driver.Customers").factsText("Dan Miller")
+	ok(facts:find("behind the old mill by", 1, true), "its start: " .. facts)
+	ok(not facts:find("by the river", 1, true), "cut: " .. facts)
+	T.clean(w)
+end)
+
+-- what a slash command prints
+local function answer(w, c, command)
+	local from = #c.chatLines
+	c.W.SlashCommand(command)
+	w:advance(1)
+	return table.concat(c.chatLines, " | ", from + 1)
+end
+
+test("spanish places: every /wuber drive answer that names the place names it in Spanish", function()
+	local w, c, DR = atBootyBay()
+	spanish(answer(w, c, "drive on"), BAHIA, "Booty Bay", "on")
+	spanish(answer(w, c, "drive dest"), BAHIA, "Booty Bay", "dest, standing there")
+	spanish(answer(w, c, "drive status"), BAHIA, "Booty Bay", "status")
+	spanish(answer(w, c, "drive stations"), BAHIA, "Booty Bay", "stations")
+	spanish(answer(w, c, "drive stations Booty Bay off"), BAHIA, "Booty Bay", "stations, switched off")
+	answer(w, c, "drive stations Booty Bay on")
+	answer(w, c, "drive pause")
+	spanish(answer(w, c, "drive status"), BAHIA, "Booty Bay", "status, paused")
+	DR.SetDest("Ratchet")
+	w:advance(3)
+	spanish(answer(w, c, "drive dest"), TRINQUETE, "Ratchet", "dest, standing elsewhere")
+	DR.SetDest("")
+	w:advance(3)
+	spanish(answer(w, c, "drive dest"), BAHIA, "Booty Bay", "dest, none typed")
+	T.clean(w)
+end)
+
+test("spanish places: a driver with no station reads /wuber drive stations in Spanish", function()
+	local W, w, c = client("esES", nil, { class = "MAGE", spot = "Booty Bay" })
+	spanish(answer(w, c, "drive stations"), BAHIA, "Booty Bay", "no station")
+	T.clean(w)
+end)
+
+test("spanish places: the waiting driver's button names the place in Spanish without Advanced", function()
+	local w, c, DR = atBootyBay()
+	c.W.SetAdvanced(false)
+	w:advance(1)
+	spanish(DR.Plan().sub, BAHIA, "Booty Bay", "the button")
 	T.clean(w)
 end)
 

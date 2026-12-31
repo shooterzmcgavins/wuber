@@ -412,8 +412,8 @@ end
 
 -- The text to SHOW for a place. Given a place name (or a W.PLACES entry): for a city or zone with a map, on a client whose
 -- language Wuber shows, the client's own map name; for a town or dungeon on a Spanish client, the game's own name of it (gameName);
--- otherwise exactly what was given (nil stays nil). The English name
--- stays the identity everywhere it is sent, saved, compared or looked up: use this only at a draw call.
+-- otherwise exactly what was given (nil stays nil). The English name stays the identity everywhere it is sent, saved, compared or
+-- looked up: use this only at a draw call.
 local shownByName = {}
 for _, p in ipairs(W.PLACES) do
 	if (p.kind == "city" or p.kind == "zone") and p.mapID and not shownByName[p.name] then shownByName[p.name] = p end
@@ -690,15 +690,17 @@ do
 		end
 		-- (a game that answers only where the player stands says "here" to every number; inside that very dungeon it is its name)
 		local here, inside = W.Plain(call(GetRealZoneText)), instanceId()
+		local wings = {}
+		for _, name in pairs(W.INSTANCE_PLACE) do wings[name] = (wings[name] or 0) + 1 end
 		for id, name in pairs(W.INSTANCE_PLACE) do
 			local zone = W.Plain(call(GetRealZoneText, id))
 			if zone ~= here or id == inside then
 				add(zone, byName[W.NormPlace(name)])
-				insides[name] = insides[name] == nil and str(zone) or false -- (false: a place with more than one inside)
+				if wings[name] == 1 then insides[name] = str(zone) end
 			end
 		end
 		if #l == 0 then return nil end
-		for name, own in pairs(insides) do areas[name] = own and own ~= "" and own or areas[name] end
+		for name, own in pairs(insides) do areas[name] = own end
 		names, list, lang, written = t, l, code, areas
 		return names, list
 	end

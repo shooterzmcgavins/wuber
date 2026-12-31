@@ -77,13 +77,18 @@ end
 local liveCustomer
 
 -- "3 rides with you · last 12 Nov · Orgrimmar" (from the earnings log), or "No rides with you yet"
+-- a place's name is never cut; typed text that is no place is held to max
+local function placeShown(place, max)
+	return W.Clean(W.PlaceLabel(place), W.ExactPlace(place) and 120 or max)
+end
+
 local function factsText(name)
 	local f = dr("CustomerFacts", name)
 	if type(f) ~= "table" or (N(f.rides) or 0) < 1 then return W.L["No rides with you yet"] end
 	local parts = { W.Plural(N(f.rides) or 0, "%d ride with you", "%d rides with you") }
 	local day = dayText(f.last)
 	if day then parts[#parts + 1] = W.Lf("last %s", day) end
-	if S(f.place) then parts[#parts + 1] = W.Clean(W.PlaceLabel(S(f.place)), 24) end
+	if S(f.place) then parts[#parts + 1] = placeShown(f.place, 24) end
 	-- (playtest) the tip of the last ride and the total, worked out from the logged payments
 	local lastTip, lastPrice, total = N(f.lastTip), N(f.lastPrice), N(f.tipTotal)
 	if lastTip and lastPrice and lastPrice > 0 then
@@ -511,7 +516,7 @@ local function rowSub(e)
 	end
 	local day = dayText(e.last)
 	add(day and W.Lf("last %s", day))
-	add(S(e.place) and W.Clean(W.PlaceLabel(e.place), 20))
+	add(S(e.place) and placeShown(e.place, 20))
 	if text == "" then text = W.L["no rides yet"] end
 	add(S(e.mail))
 	return text
