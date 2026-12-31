@@ -70,13 +70,14 @@ test("sound packs: a pack file the game refuses (not yet restarted) falls back t
 	local n = #c.sounds
 	W.Sound("request")
 	eq(heard(c, OWN .. "ride_request.ogg", n), 1, "falls back to the usual file")
-	eq(#c.sounds, n + 1, "and nothing more")
+	eq(#c.sounds, n + 2, "the refused pack try, then the usual file")
 	-- neither file plays: falls back the same way Game alone does (tests/fare_sounds/own_sounds_test.lua)
 	c.noSound = { [OWN .. "calm\\ride_request.ogg"] = true, [OWN .. "ride_request.ogg"] = true }
 	n = #c.sounds
 	W.Sound("request")
 	local old = (W.SOUND_ELSE.request or {})[1]
-	eq(c.sounds[n + 1], old, "falls back again, to the game's own sound")
+	eq(c.sounds[n + 3], old, "falls back again, to the game's own sound")
+	eq(#c.sounds, n + 3, "the two refused tries, then that one")
 	done(w)
 end)
 

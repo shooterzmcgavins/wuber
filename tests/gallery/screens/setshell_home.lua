@@ -51,6 +51,7 @@ return {
 			"A note with a Ride button when a favourite starts driving.",
 			"Sounds",
 			"Sound and effects",
+			"Portals, sparkles and celebrations.",
 			"Sound %s · effects %s · badges %s",
 			"Badges over heads",
 			"Crowns and badges over nameplates.",
