@@ -1,7 +1,16 @@
 -- Module: Features.RidingSOS.SOS
 -- Purpose: selects a ready summon on a manual click and manages the floating button.
 -- API: Mod.Start, Mod.Sync, Mod.Offer, Mod.Fare, Mod.Icon, Mod.SetFare, Mod.SetIcon, Mod.SettingsGroup, Mod.Stop, Mod.Views
+-- Internals: button, buttonIcon, feedback, heading, offerText, note, glow, badge, count, pending (the floating
+--   button and its preview card), hidePreview, updateCountdown, say, sameOffer, ask (the click handler)
+-- Uses: W.DriverList.Sorted, W.ExpireDrivers, W.GuildRideWith, W.RequestRide, W.UI.StillTrue, W.FeatureOn,
+--   W.RideActive, W.ListenOnly, W.Theme (button art), W.MoneyShown, W.ParseMoney
+-- Later: (none)
+-- Events: (none: W.Feature starts it at login through Mod.Start)
+-- Standalone: no
 -- Test: Wuber/Features/RidingSOS/tests/riding_sos_test.lua
+-- From: new in Wuber 4.2.0
+--
 local _, W = ...
 local Mod = W.Module("Features.RidingSOS.SOS", {})
 local button, buttonIcon, feedback, heading, offerText, note, glow, badge, count, pending
@@ -22,7 +31,7 @@ end
 function Mod.SetFare(value)
 	local fare = W.ParseMoney(value)
 	if not fare or fare < W.MIN_PRICE_HEARD or fare > 99990000 then
-		return false, "Enter a fare from 50s to 9999g."
+		return false, W.L["Enter a fare from 50s to 9999g."]
 	end
 	W.db.ridingSOSFare = fare
 end
@@ -82,8 +91,7 @@ local function say(text, offer)
 	offerText:ClearAllPoints()
 	offerText:SetPoint("TOPLEFT", feedback, "TOPLEFT", 16, -y)
 	if offer then
-		y = y + offerText:SetPara((offer.name or offer.key) .. " → " .. offer.place
-			.. "\nQuoted fare " .. W.MoneyShown(offer.price)) + 8
+		y = y + offerText:SetPara(W.Lf("%s → %s\nQuoted fare %s", offer.name or offer.key, offer.place, W.MoneyShown(offer.price))) + 8
 		offerText:Show()
 	else
 		offerText:Hide()
@@ -91,7 +99,7 @@ local function say(text, offer)
 	note:ClearAllPoints()
 	note:SetPoint("TOPLEFT", feedback, "TOPLEFT", 16, -y)
 	if offer then
-		y = y + note:SetPara("Click SOS again to confirm.\nThe driver list may be incomplete.")
+		y = y + note:SetPara(W.L["Click SOS again to confirm.\nThe driver list may be incomplete."])
 		note:Show()
 		glow:Show()
 		badge:Show()
@@ -118,25 +126,25 @@ local function ask()
 	if not W.FeatureOn("ridingsos") or not W.db.ridingSOSEnabled then return end
 	if W.RideActive() then
 		pending = nil
-		say("You already have a ride under way.")
+		say(W.L["You already have a ride under way."])
 		return
 	end
 	if not W.net or W.net.cantSend or W.ListenOnly() then
 		pending = nil
-		say("SOS requires addon messages on this account.")
+		say(W.L["SOS requires addon messages on this account."])
 		return
 	end
 	local offer = Mod.Offer()
 	if not offer then
 		pending = nil
-		say("No eligible summon heard within your fare limit. The driver list may be incomplete.")
+		say(W.L["No eligible summon heard within your fare limit. The driver list may be incomplete."])
 		return
 	end
 	local now = W.Now()
 	if pending and now >= pending.untilAt then pending = nil end
 	if not sameOffer(pending, offer) then
 		offer.shownAt, offer.untilAt = now, now + CONFIRM_FOR
-		local title = pending and "Offer changed" or "Confirm SOS ride"
+		local title = pending and W.L["Offer changed"] or W.L["Confirm SOS ride"]
 		pending = offer
 		say(title, offer)
 		return
@@ -144,9 +152,9 @@ local function ask()
 	if now - pending.shownAt < MIN_CONFIRM_GAP then return end
 	pending = nil
 	if W.UI.StillTrue("request", offer, true) and W.RequestRide(offer.key, offer.price, true) then
-		say("SOS request sent.")
+		say(W.L["SOS request sent."])
 	else
-		say("Couldn't send the SOS request.")
+		say(W.L["Couldn't send the SOS request."])
 	end
 end
 
@@ -183,7 +191,7 @@ function Mod.Start()
 	disk:SetVertexColor(0.62, 0.08, 0.14)
 	count = T.Text(badge, "caption", "white", "CENTER", "bold", "OVERLAY")
 	count:SetPoint("CENTER", badge)
-	T.Tip(button, "SOS", "Click to see an offer. Click again to confirm. Drag outside combat to move.")
+	T.Tip(button, W.L["SOS"], W.L["Click to see an offer. Click again to confirm. Drag outside combat to move."])
 	feedback = T.Card(UIParent, 306, 54, { kind = "float" })
 	feedback:SetPoint("TOP", UIParent, "TOP", 0, -146)
 	feedback:SetFrameStrata("DIALOG")
@@ -234,18 +242,18 @@ end
 function Mod.SettingsGroup(page)
 	if page ~= "riding" then return end
 	local choices = {}
-	for i, title in ipairs({ "SOS icon 1", "SOS icon 2", "SOS icon 3" }) do
+	for i, title in ipairs({ W.L["SOS icon 1"], W.L["SOS icon 2"], W.L["SOS icon 3"] }) do
 		choices[i] = { value = tostring(i), label = "", tip = title, texture = ICON_PATH .. i }
 	end
-	return { id = "sos", title = "SOS", rows = {
-		{ id = "sosEnabled", kind = "switch", title = "Enable SOS", on = W.db.ridingSOSEnabled == true,
-			tip = "Click to see a summon offer, then click again to confirm.",
+	return { id = "sos", title = W.L["SOS"], rows = {
+		{ id = "sosEnabled", kind = "switch", title = W.L["Enable SOS"], on = W.db.ridingSOSEnabled == true,
+			tip = W.L["Click to see a summon offer, then click again to confirm."],
 			commit = function(on)
 				W.db.ridingSOSEnabled = on == true
 				Mod.Sync()
 			end },
-		{ id = "sosIcon", kind = "choice", title = "SOS icon", value = Mod.Icon(), choices = choices, commit = Mod.SetIcon },
-		{ id = "sosFare", kind = "field", title = "Maximum SOS fare", value = W.MoneyShown(Mod.Fare()),
-			max = 18, tip = "Enter 50s or more, for example 1g 25s.", commit = Mod.SetFare },
+		{ id = "sosIcon", kind = "choice", title = W.L["SOS icon"], value = Mod.Icon(), choices = choices, commit = Mod.SetIcon },
+		{ id = "sosFare", kind = "field", title = W.L["Maximum SOS fare"], value = W.MoneyShown(Mod.Fare()),
+			max = 18, tip = W.L["Enter 50s or more, for example 1g 25s."], commit = Mod.SetFare },
 	} }
 end

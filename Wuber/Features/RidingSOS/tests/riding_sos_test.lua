@@ -211,7 +211,6 @@ test("Riding SOS: expired, stale and vanished offers cannot be confirmed", funct
 	T.clean(w)
 end)
 
-
 test("Riding SOS: Orgrimmar at 1g beats Kargath at 2g when eligible", function()
 	local w, _, W, sos = rider("Ratchet")
 	local org = driver(W, "Bramble", 10000, "Orgrimmar")
