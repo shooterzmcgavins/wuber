@@ -2,8 +2,7 @@
 -- wants a different feel. Game (the default) changes nothing. tools/sound-packs writes the files, computed from
 -- formulas: no samples, no recordings.
 local T = ...
-local test, eq, ok = T.test, T.eq, T.ok, T.H
-local H = T.H
+local test, eq, ok, H = T.test, T.eq, T.ok, T.H
 local OWN = "Interface\\AddOns\\Wuber\\Media\\sound\\"
 
 -- the files W.SOUND names (Core/Runtime.lua): a pack has one for each, under its own folder

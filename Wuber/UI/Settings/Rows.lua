@@ -498,7 +498,7 @@ function PAGES.sound()
 				W.L["Plays a sound when a driver accepts, when the summon is up, and on milestones."]), -- the row's tip
 			switch("clickSound", W.L["Button sounds"], W.L["The pop when you click something in Wuber."], W.L["Off: buttons are silent. Every other sound still plays."]), -- the row's tip
 			switch("soundMaster", W.L["Play Wuber sounds on the Master channel"], W.L["Heard with the game's Sound Effects off."], W.L["Wuber's sounds then follow the game's Master volume."]), -- the row's tip
-			{ id = "soundPack", kind = "choice", title = W.L["Sound pack"], sub = "", value = Mod.Value("soundPack"),
+			{ id = "soundPack", kind = "choice", title = W.L["Sound pack"], sub = W.L["The game's own sounds."], value = Mod.Value("soundPack"),
 				tip = W.L["Game: the game's own sounds. Calm: short, soft notes. Varied: a different sound for each moment. Fantasy: lutes, horns and magic. The rising notes on fares play with Game only."], -- the row's tip
 				choices = {
 					{ value = "game", label = W.L["Game"], tip = W.L["The game's own sounds."] }, -- the row's tip
