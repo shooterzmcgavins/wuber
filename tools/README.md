@@ -108,3 +108,4 @@ Tests: `tests/lessons/l26_suite_lock_test.lua` (fake Lua, fake `nproc`, fake loc
 
 - `license-check.py`: fails if `LICENSE` (or the zip's copy `Wuber/LICENSE`) is not the GPL-3.0 text, a `.toc` still says MIT, or `NOTICE`/`README.md` do not say GPL-3.0-only (`python tools/license-check.py`; its test: `python tools/test_license_check.py`).
 - `make_gift_media.py`: draws `Wuber/Media/fx/gift.tga` and `fx/wrap.tga`, the present and the wrapping paper of a gifted ride (`python tools/make_gift_media.py [--preview PNG]`).
+- `sound-packs/generate.sh`: writes `Wuber/Media/sound/{calm,varied,fantasy}/*.ogg`, one file for each of `W.SOUND`'s own, computed from a formula (sine waves, mixed and shaped): no samples, no recordings (`bash tools/sound-packs/generate.sh`; needs `ffmpeg` on PATH). Safe to run again: the same inputs write the same bytes.

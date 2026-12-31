@@ -275,6 +275,7 @@ local VALUE = {
 		return type(v) == "string" and v or W.L["Thank you, {driver}! o/"]
 	end,
 	driverSounds = function() local v = db().driverSounds return (v == "fares" or v == "off") and v or "all" end,
+	soundPack = function() local v = db().soundPack return W.SOUND_PACKS[v] and v or "game" end,
 	fx = function() return Mod.fxLevel() end,
 	plates = function() return db().plates ~= false and db().emblems ~= false end,
 }
@@ -497,6 +498,14 @@ function PAGES.sound()
 				W.L["Plays a sound when a driver accepts, when the summon is up, and on milestones."]), -- the row's tip
 			switch("clickSound", W.L["Button sounds"], W.L["The pop when you click something in Wuber."], W.L["Off: buttons are silent. Every other sound still plays."]), -- the row's tip
 			switch("soundMaster", W.L["Play Wuber sounds on the Master channel"], W.L["Heard with the game's Sound Effects off."], W.L["Wuber's sounds then follow the game's Master volume."]), -- the row's tip
+			{ id = "soundPack", kind = "choice", title = W.L["Sound pack"], sub = "", value = Mod.Value("soundPack"),
+				tip = W.L["Game: the game's own sounds. Calm: short, soft notes. Varied: a different sound for each moment. Fantasy: lutes, horns and magic. The rising notes on fares play with Game only."], -- the row's tip
+				choices = {
+					{ value = "game", label = W.L["Game"], tip = W.L["The game's own sounds."] }, -- the row's tip
+					{ value = "calm", label = W.L["Calm"], tip = W.L["Short, soft notes."] }, -- the row's tip
+					{ value = "varied", label = W.L["Varied"], tip = W.L["A different sound for each moment."] }, -- the row's tip
+					{ value = "fantasy", label = W.L["Fantasy"], tip = W.L["Lutes, horns and magic."] }, -- the row's tip
+				} },
 			{ id = "driverSounds", kind = "choice", title = W.L["Driver sounds"], sub = W.L["Coin chime and rising notes on every fare."], value = Mod.Value("driverSounds"),
 				tip = W.L["All: fare chimes, rising run notes and request alerts. Fares only: coin chime and rising notes on fares. Off: silent."], -- the row's tip
 				choices = {
@@ -626,6 +635,11 @@ local SAVE = {
 		set("plates", on)
 		set("emblems", on)
 		if type(W.Emblem) == "table" and type(W.Emblem.Sweep) == "function" then W.Safe("emblem", W.Emblem.Sweep) end
+	end,
+	-- a sample of the pack just chosen; Game needs none, it is the sound heard everywhere already
+	soundPack = function(v)
+		set("soundPack", v)
+		if W.SOUND_PACKS[v] then W.Sound("coin") end
 	end,
 }
 Mod.Acts = {

@@ -870,6 +870,7 @@ W.DEFAULTS = {
 	leadSound = true,       -- the sound for a new chat request
 	clickSound = true,      -- the soft pop of every button (3.0.1)
 	driverSounds = "all",   -- driver sounds: "all", "fares" (fares only), or "off"
+	soundPack = "game",     -- "game": Wuber's own sounds as they ship; or a pack of its own, W.SOUND_PACKS
 	mapPins = true,         -- drivers on the world map
 	dangerMarks = false,    -- warn when enemy players were seen near a summon spot (3.0.2: off until switched on)
 	lastDest = nil,         -- the destination picked last time

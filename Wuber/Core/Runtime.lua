@@ -4,7 +4,7 @@
 --   InitDB, PLAYER_LOGIN -> W.CheckModules, then the login functions).
 -- API: W.Print, W.Error, W.Safe, W.errorLog, W.eventLog, W.debugLog, W.Debug, W.After, W.Every, W.Now, W.frame, W.On, W.Listen,
 --   W.Fire, W.Sep, W.IsRealmTail, W.SplitName, W.Key, W.Tell, W.Short, W.Full, W.StreamOn, W.ShowName, W.ShowService, W.streamAlias, W.UnitName, W.Me, W.Int, W.Split,
---   W.Money, W.MoneyIcons, W.ParseMoney, W.NoCodes, W.Clean, W.Ago, W.SOUND, W.SOUND_ELSE, W.Sound, W.QuietWhy, W.InBattleground, W.NewsHeldInside, W.InCombat, W.InGroup, W.AfterCombat,
+--   W.Money, W.MoneyIcons, W.ParseMoney, W.NoCodes, W.Clean, W.Ago, W.SOUND, W.SOUND_ELSE, W.SOUND_PACKS, W.Sound, W.QuietWhy, W.InBattleground, W.NewsHeldInside, W.InCombat, W.InGroup, W.AfterCombat,
 --   W.InInstance, W.Restricted, W.blocked, W.blockedAt, W.crumbs, W.Log (none until Core.Log is loaded), W.Crumb, W.Build, W.IsBlocked, W.IsProven, W.Try, W.RetryBlocked, W.OnLogin, W.GamepadUI
 -- Internals: (none)
 -- Uses: (none)
@@ -601,6 +601,11 @@ W.SOUND = {
 W.SOUND_ELSE = { request = { 8960 }, yes = { 8960 }, ready = { 8959 }, coin = { 120 }, tip = { 888 }, click = { 856 }, meal = { 8960 }, served = { 8960 },
 	wrong = { 847 }, baller = { 888 }, hour = { 8959 }, lead = { 278769, 3175 }, trade = { 39516, 891 }, milestone = { 888 } }
 
+-- Sound packs (Settings > Sound > Sound pack): Wuber's own files, in place of the ones above, for a player who wants a
+-- different feel. One file for each of W.SOUND's own (Media\sound\<pack>\<same name>.ogg), drawn by tools/sound-packs. A
+-- SoundKit number (open, close, ping, found, alert, invite, fare1..fare8) is always the game's own: no pack touches it.
+W.SOUND_PACKS = { calm = true, varied = true, fantasy = true }
+
 -- true when the game plays it (a file's own channel is the one a number has: the effects)
 local function playOne(id, master)
 	local ok, plays
@@ -612,6 +617,13 @@ local function playOne(id, master)
 		ok, plays = pcall(PlaySound, id)
 	end
 	return ok and plays and true or false
+end
+
+-- The chosen pack's own file for one of W.SOUND's own (nil for a SoundKit number, or when no pack is chosen).
+local function packFile(id, pack)
+	if type(id) ~= "string" or not W.SOUND_PACKS[pack] then return nil end
+	local name = id:match("([^\\]+)$")
+	return name and (OWN .. pack .. "\\" .. name) or nil
 end
 
 -- The quiet rules: the one answer to "may news come now?", for sounds (W.Sound's second argument) and for pop-ups
@@ -646,9 +658,12 @@ function W.Sound(which, news)
 	if which == "click" and W.db.clickSound == false then return end -- (3.0.1: "Button sounds" off)
 	if news and W.QuietWhy() then return end
 	local master = W.db.soundMaster == true
-	if playOne(W.SOUND[which] or which, master) then return end
-	for _, id in ipairs(W.SOUND_ELSE[which] or {}) do
-		if playOne(id, master) then return end
+	local id = W.SOUND[which] or which
+	local pf = packFile(id, W.db.soundPack)
+	if pf and playOne(pf, master) then return end
+	if playOne(id, master) then return end
+	for _, fid in ipairs(W.SOUND_ELSE[which] or {}) do
+		if playOne(fid, master) then return end
 	end
 end
 

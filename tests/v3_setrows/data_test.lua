@@ -31,7 +31,7 @@ test("setrows data: a new player's settings stand as they always did", function(
 		clickSound = true, soundMaster = false, leadSound = true, reduceMotion = false, plates = true, xmasHat = true,
 	}
 	for id, on in pairs(want) do eq(Rows.Value(id), on, id) end
-	eq(Rows.Value("driverSounds"), "all") eq(Rows.Value("fx"), "full")
+	eq(Rows.Value("driverSounds"), "all") eq(Rows.Value("fx"), "full") eq(Rows.Value("soundPack"), "game")
 	T.clean(w)
 end)
 
