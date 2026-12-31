@@ -836,7 +836,7 @@ end
 
 local function patternOf(key)
 	local p = key:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
-	p = p:gsub("%%%%%%%%", "%%"):gsub("%%%%[%d%$]*[%-%d%.]*[sdif]", ".-")
+	p = p:gsub("%%%%%%%%", "%%%%"):gsub("%%%%[%d%$]*[%-%d%.]*[sdif]", ".-")
 	return "^" .. p .. "$"
 end
 
