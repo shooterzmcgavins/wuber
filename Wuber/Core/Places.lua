@@ -159,7 +159,7 @@ W.PLACES = {
 	P("zone", "Tirisfal Glades", 1420, 0.5, 0.5, nil, { "tirisfal" }),
 	P("zone", "Silverpine Forest", 1421, 0.5, 0.5, nil, { "silverpine" }),
 	-- (3.0.0: with its map, 2482 in this client's UiMap table and in drivers' own messages, so it has its name in every language)
-	P("zone", "Mount Hyjal", 2482, 0.5, 0.5, nil, { "hyjal", "mt hyjal" }),
+	P("zone", "Mount Hyjal", 2482, 0.5, 0.5, nil, { "hyjal", "mt hyjal", "hyjal summit" }),
 }
 
 -- (2.7.0) How many places a 2.6.5 copy knows: the first 79 above, in this order (frozen: tests/net/rest_265_test.lua; their
